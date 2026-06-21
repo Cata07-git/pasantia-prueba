@@ -31,7 +31,10 @@ namespace AspNetCoreTodo.Services
         {
             newItem.Id = Guid.NewGuid();
             newItem.IsDone = false;
-            newItem.DueAt = DateTimeOffset.Now.AddDays(3);
+            if (newItem.DueAt == null)
+            {
+                newItem.DueAt = DateTimeOffset.Now.AddDays(3);
+            }
             newItem.UserId = user.Id;
             _context.Items.Add(newItem);
             var saveResult = await _context.SaveChangesAsync();
@@ -45,6 +48,32 @@ namespace AspNetCoreTodo.Services
                 .SingleOrDefaultAsync();
             if (item == null) return false;
             item.IsDone = true;
+            var saveResult = await _context.SaveChangesAsync();
+            return saveResult == 1;
+        }
+
+        public async Task<bool> EditItemAsync(Guid id, string newTitle, DateTimeOffset? newDueAt, IdentityUser user)
+        {
+            var item = await _context.Items
+                .Where(x => x.Id == id && x.UserId == user.Id)
+                .SingleOrDefaultAsync();
+            if (item == null) return false;
+            item.Title = newTitle;
+            if (newDueAt != null)
+            {
+                item.DueAt = newDueAt;
+            }
+            var saveResult = await _context.SaveChangesAsync();
+            return saveResult == 1;
+        }
+
+        public async Task<bool> DeleteItemAsync(Guid id, IdentityUser user)
+        {
+            var item = await _context.Items
+                .Where(x => x.Id == id && x.UserId == user.Id)
+                .SingleOrDefaultAsync();
+            if (item == null) return false;
+            _context.Items.Remove(item);
             var saveResult = await _context.SaveChangesAsync();
             return saveResult == 1;
         }

@@ -74,5 +74,43 @@ namespace AspNetCoreTodo.Controllers
             }
             return RedirectToAction("Index");
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditItem(Guid id, string title, DateTimeOffset? dueAt)
+        {
+            if (id == Guid.Empty || string.IsNullOrWhiteSpace(title))
+            {
+                return RedirectToAction("Index");
+            }
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null) return Challenge();
+            var successful = await _todoItemService
+                .EditItemAsync(id, title, dueAt, currentUser);
+            if (!successful)
+            {
+                return BadRequest("Could not edit item.");
+            }
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteItem(Guid id)
+        {
+            if (id == Guid.Empty)
+            {
+                return RedirectToAction("Index");
+            }
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null) return Challenge();
+            var successful = await _todoItemService
+                .DeleteItemAsync(id, currentUser);
+            if (!successful)
+            {
+                return BadRequest("Could not delete item.");
+            }
+            return RedirectToAction("Index");
+        }
     }
 }
