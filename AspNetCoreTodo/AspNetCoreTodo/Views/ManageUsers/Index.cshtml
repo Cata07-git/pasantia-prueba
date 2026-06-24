@@ -1,37 +1,70 @@
 @model ManageUsersViewModel
 @{
-ViewData["Title"] = "Manage users";
+    ViewData["Title"] = "Gestionar usuarios";
 }
-<h2>@ViewData["Title"]</h2>
-<h3>Administrators</h3>
-<table class="table">
-    <thead>
-        <tr>
-            <td>Id</td>
-            <td>Email</td>
-        </tr>
-    </thead>
-    @foreach (var user in Model.Administrators)
-{
-    <tr>
-        <td>@user.Id</td>
-        <td>@user.Email</td>
-    </tr>
-}
-</table>
-<h3>Everyone</h3>
-<table class="table">
-    <thead>
-        <tr>
-            <td>Id</td>
-            <td>Email</td>
-        </tr>
-    </thead>
-    @foreach (var user in Model.Everyone)
-{
-    <tr>
-        <td>@user.Id</td>
-        <td>@user.Email</td>
-    </tr>
-}
-</table>
+
+<div class="card todo-panel mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>@ViewData["Title"]</span>
+        <span style="background: rgba(255,255,255,0.2); color: white; font-weight: 600; font-size: 0.85rem; padding: 6px 16px; border-radius: 20px; border: 1.5px solid rgba(255,255,255,0.6);">Total: @Model.Everyone.Count() usuarios</span>
+    </div>
+    <div class="card-body p-0">
+
+        <div class="px-4 pt-3 pb-2 d-flex align-items-center gap-2" style="border-bottom: 2px solid #e8f0fe;">
+            <span class="badge rounded-pill" style="background: var(--axum-gradient); font-size: 0.85rem; padding: 6px 14px;">Administradores</span>
+        </div>
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Identificación</th>
+                    <th>Correo electrónico</th>
+                    <th>Rol</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Administrators)
+                {
+                <tr>
+                    <td><small class="text-muted">@user.Id</small></td>
+                    <td><strong>@user.Email</strong></td>
+                    <td><span class="badge" style="background: var(--axum-gradient);">Admin</span></td>
+                </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="px-4 pt-4 pb-2 d-flex align-items-center gap-2" style="border-bottom: 2px solid #e8f0fe;">
+            <span class="badge rounded-pill bg-secondary" style="font-size: 0.85rem; padding: 6px 14px;">Todos los usuarios</span>
+        </div>
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Identificación</th>
+                    <th>Correo electrónico</th>
+                    <th>Rol</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Everyone)
+                {
+                    var isAdmin = Model.Administrators.Any(a => a.Id == user.Id);
+                <tr>
+                    <td><small class="text-muted">@user.Id</small></td>
+                    <td><strong>@user.Email</strong></td>
+                    <td>
+                        @if (isAdmin)
+                            {
+                        <span class="badge" style="background: var(--axum-gradient);">Admin</span>
+                            }
+                            else
+                            {
+                        <span class="badge bg-secondary">Usuario</span>
+                            }
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+
+    </div>
+</div>
