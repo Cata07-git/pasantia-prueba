@@ -1,33 +1,145 @@
 @model TodoViewModel
 @using Humanizer
 @{
-ViewData["Title"] = "Manage your todo list";
+    ViewData["Title"] = "Manage your todo list";
 }
-<div class="panel panel-default todo-panel">
-    <div class="panel-heading">@ViewData["Title"]</div>
-    <table class="table table-hover">
+
+<div class="card todo-panel">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>@ViewData["Title"]</span>
+        <button class="btn btn-primary" type="button"
+                onclick="openOffcanvasForNew()">
+            + Agregar tarea
+        </button>
+    </div>
+    <table class="table table-hover mb-0">
         <thead>
             <tr>
-                <td>&#x2714;</td>
-                <td>Item</td>
-                <td>Due</td>
+                <th>&#x2714;</th>
+                <th>Item</th>
+                <th>Due</th>
+                <th></th>
             </tr>
         </thead>
-        @foreach (var item in Model.Items)
-{
-        <tr>
-            <td>
-                <form asp-action="MarkDone" method="POST">
-                    <input type="checkbox" class="done-checkbox">
-                    <input type="hidden" name="id" value="@item.Id">
-                </form>
-            </td>
-            <td>@item.Title</td>
-            <td>@item.DueAt.Humanize()</td>
-        </tr>
-}
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+            <tr>
+                <td>
+                    <form asp-action="MarkDone" method="POST" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="checkbox" class="done-checkbox" onchange="this.form.submit()">
+                        <input type="hidden" name="id" value="@item.Id">
+                    </form>
+                </td>
+                <td>@item.Title</td>
+                <td>@item.DueAt.Humanize()</td>
+                <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                            onclick="openOffcanvasForEdit('@item.Id', '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(item.Title))', '@item.DueAt?.ToString(" yyyy-MM-dd")')">
+                        Editar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            onclick="openDeleteModal('@item.Id', '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(item.Title))')">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+            }
+        </tbody>
     </table>
-    <div class="panel-footer add-item-form">
-        @await Html.PartialAsync("AddItemPartial", new TodoItem())
+</div>
+
+<!-- Offcanvas: se reutiliza para Alta y Edición -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="todoOffcanvas" aria-labelledby="todoOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="todoOffcanvasLabel">Agregar tarea</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="addItemForm" asp-action="AddItem" method="POST">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label for="addTitle" class="form-label">Título de la tarea</label>
+                <input type="text" class="form-control" id="addTitle" name="Title" required>
+            </div>
+            <div class="mb-3">
+                <label for="addDueAt" class="form-label">Fecha de entrega</label>
+                <input type="date" class="form-control" id="addDueAt" name="DueAt">
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+        </form>
+
+        <form id="editItemForm" asp-action="EditItem" method="POST" class="d-none">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="editId" name="id">
+            <div class="mb-3">
+                <label for="editTitle" class="form-label">Título de la tarea</label>
+                <input type="text" class="form-control" id="editTitle" name="title" required>
+            </div>
+            <div class="mb-3">
+                <label for="editDueAt" class="form-label">Fecha de entrega</label>
+                <input type="date" class="form-control" id="editDueAt" name="dueAt">
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </form>
     </div>
 </div>
+
+<!-- Modal de confirmación de borrado -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Confirmar eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                ¿Estás segura de que querés eliminar <strong id="deleteItemTitle"></strong>?
+                Esta acción no se puede deshacer.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form id="deleteItemForm" asp-action="DeleteItem" method="POST">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="deleteId" name="id">
+                    <button type="submit" class="btn btn-danger">Confirmar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const todoOffcanvasEl = document.getElementById('todoOffcanvas');
+        const todoOffcanvas = new bootstrap.Offcanvas(todoOffcanvasEl);
+        const deleteModalEl = document.getElementById('deleteModal');
+        const deleteModal = new bootstrap.Modal(deleteModalEl);
+
+        function openOffcanvasForNew() {
+            document.getElementById('todoOffcanvasLabel').innerText = 'Agregar tarea';
+            document.getElementById('addItemForm').classList.remove('d-none');
+            document.getElementById('editItemForm').classList.add('d-none');
+            document.getElementById('addTitle').value = '';
+            document.getElementById('addDueAt').value = '';
+            todoOffcanvas.show();
+        }
+
+        function openOffcanvasForEdit(id, title, dueAt) {
+            document.getElementById('todoOffcanvasLabel').innerText = 'Editar tarea';
+            document.getElementById('addItemForm').classList.add('d-none');
+            document.getElementById('editItemForm').classList.remove('d-none');
+            document.getElementById('editId').value = id;
+            document.getElementById('editTitle').value = title;
+            document.getElementById('editDueAt').value = dueAt;
+            todoOffcanvas.show();
+        }
+
+        function openDeleteModal(id, title) {
+            document.getElementById('deleteId').value = id;
+            document.getElementById('deleteItemTitle').innerText = title;
+            deleteModal.show();
+        }
+    </script>
+}

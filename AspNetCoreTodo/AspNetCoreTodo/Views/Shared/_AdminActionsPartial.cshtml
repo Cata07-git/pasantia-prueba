@@ -8,10 +8,8 @@
     var isAdmin = currentUser != null && await userManager.IsInRoleAsync(currentUser, Constants.AdministratorRole);
     if (isAdmin)
     {
-        <ul class="nav navbar-nav navbar-right">
-            <li>
-                <a asp-controller="ManageUsers" asp-action="Index">Manage Users</a>
-            </li>
-        </ul>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="ManageUsers" asp-action="Index">Administrar usuarios</a>
+        </li>
     }
 }
